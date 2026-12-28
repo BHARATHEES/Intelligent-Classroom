@@ -4,6 +4,7 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  VITE_SOCKET_URL = "https://intelligent-classroom.onrender.com"
 
 # Send API calls to the backend. Replace YOUR-BACKEND with your Render name.
 [[redirects]]

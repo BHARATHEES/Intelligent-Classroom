@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Alert, Button, Form, ListGroup } from 'react-bootstrap';
 import { api } from './api.js';
+import { io } from 'socket.io-client';
+import Chat from './Chat.jsx';
 import Monitor from './Monitor.jsx';
 import { prefs, capture } from './prefs.js';
 import { LiveKitRoom, VideoConference, useLocalParticipant } from '@livekit/components-react';
@@ -35,6 +37,7 @@ export default function Room() {
     loadModels(WASM, MODEL).then(() => setReady(true))
       .catch(() => setError('AI models could not load. Check your internet and reload.'));
   }, []);
+  const socket = useRef(null), [messages, setMessages] = useState([]);
   const show = e => setError(e.message);
 
   const flush = async () => {
@@ -56,8 +59,14 @@ export default function Room() {
   useEffect(() => {
     const poll = () => Promise.all([api(path), api(`${path}/alerts`)]).then(([r, a]) => { setRoom(r); setAlerts(a); }).catch(show);
     poll();
-    const timer = setInterval(poll, 5000);
-    return () => clearInterval(timer);
+    const timer = setInterval(poll, 5000); // fallback if the live connection drops
+    const s = io(import.meta.env.VITE_SOCKET_URL || undefined, { auth: { token: sessionStorage.token } });
+    socket.current = s;
+    s.on('connect', () => s.emit('room:join', roomId)); // also runs after reconnecting
+    s.on('alert:created', poll);
+    s.on('session:changed', poll);
+    s.on('chat:message', m => setMessages(list => [...list.slice(-99), m]));
+    return () => { clearInterval(timer); s.close(); setMessages([]); };
   }, [roomId]);
 
   const live = room?.status === 'live';
@@ -112,6 +121,7 @@ export default function Room() {
     {room?.status === 'ended' && <Link to={`/report/${roomId}/me`}>My report</Link>}
     {room?.status === 'ended' && room.isHost && <Link className="ms-3" to={`/report/${roomId}/overall`}>Overall report</Link>}
     {room?.isHost && live && <Monitor roomId={roomId} />}
+    {room && room.status !== 'ended' && <Chat messages={messages} onSend={t => socket.current?.emit('chat:message', t)} />}
     <h5 className="mt-3">Alerts</h5>
     <ListGroup>{alerts.map(a => <ListGroup.Item key={a._id}>
       {a.type.replaceAll('_', ' ')} · {new Date(a.timestamp).toLocaleTimeString()} {room?.isHost && `· ${a.name ?? 'Unknown'}`}

@@ -7,3 +7,5 @@ table th, table td { overflow-wrap: normal; white-space: nowrap; }
   h4 { font-size: 1.2rem; }
   .lk-room-container { height: 75dvh; }
 }
+/* The classroom chat below replaces the call chat. */
+.lk-chat-toggle { display: none !important; }

@@ -8,6 +8,7 @@ export async function raiseAlerts(roomId, userId, observations) {
   if (!trackers.has(key)) trackers.set(key, createAlertTracker());
   const found = observations.sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp)).flatMap(trackers.get(key));
   if (found.length) await Alert.insertMany(found.map(a => ({ ...a, roomId, userId })));
+  return found;
 }
 
 const count = (list, pick) => list.reduce((t, x) => (pick(x) ? { ...t, [pick(x)]: (t[pick(x)] ?? 0) + 1 } : t), {});

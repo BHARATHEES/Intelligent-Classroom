@@ -54,6 +54,7 @@ export function createApp({ verifyGoogle, secret, origin, livekit }) {
     await Room.updateMany({ hostId: req.userId, status: 'live' }, { status: 'ended', endedAt: new Date() });
     await Room.updateMany({ members: req.userId }, { $pull: { members: req.userId } });
     await User.deleteOne({ _id: req.userId });
+    req.app.locals.io?.in(`user:${req.room.id}:${req.userId}`).socketsLeave([`room:${req.room.id}`, `user:${req.room.id}:${req.userId}`]);
     res.sendStatus(204);
   });
   const settings = (userId, change = {}) => UserSettings.findOneAndUpdate({ userId }, change,
@@ -118,6 +119,7 @@ export function createApp({ verifyGoogle, secret, origin, livekit }) {
         new RoomServiceClient(livekit.url.replace(/^ws/, 'http'), livekit.key, livekit.secret)
           .deleteRoom(req.room.id).catch(e => console.warn('LiveKit cleanup:', e.message));
       }
+      if (r.modifiedCount) req.app.locals.io?.to(`room:${req.room.id}`).emit('session:changed');
       r.modifiedCount ? res.json({ status: to }) : fail(res, 409, `Room is not ${from}`);
     });
   }
@@ -145,7 +147,8 @@ export function createApp({ verifyGoogle, secret, origin, livekit }) {
         faceDetected: o.faceDetected === true, direction: o.headPose?.direction, analysisStatus: o.analysisStatus,
         expression: o.expression, expressionConfidence: o.expressionConfidence, gestures: o.gestures } } } };
     }));
-    await raiseAlerts(req.room.id, req.userId, Object.keys(result.upsertedIds).map(i => list[i]));
+    const found = await raiseAlerts(req.room.id, req.userId, Object.keys(result.upsertedIds).map(i => list[i]));
+    if (found.length) req.app.locals.io?.to([`host:${req.room.id}`, `user:${req.room.id}:${req.userId}`]).emit('alert:created');
     res.status(201).json({ stored: result.upsertedCount });
   });
 
