@@ -37,3 +37,9 @@ test('back-and-forth movement is detected, a single turn is not', () => {
   assert.equal(run([0, 2, -2, 2, -2]), 0);
   assert.deepEqual(gestureEvents([{ gestures: ['nod'] }, { gestures: [] }]), { nod: 1 });
 });
+test('camera off and AI failure raise separate alerts', () => {
+  const alerts = extra => { const track = createAlertTracker();
+    return Array.from({ length: 8 }, (_, s) => track(obs(s, { analysisStatus: 'failed', ...extra }))).flat().map(a => a.type); };
+  assert.deepEqual(alerts({ cameraOff: true }), ['camera_off']);
+  assert.deepEqual(alerts({}), ['ai_unavailable']);
+});

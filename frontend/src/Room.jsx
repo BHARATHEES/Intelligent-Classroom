@@ -79,7 +79,13 @@ export default function Room() {
         const seen = o.gestures.filter(g => ['wave', 'nod', 'head_shake'].includes(g));
         if (seen.length) setMovement(`${seen.join(', ')} at ${new Date().toLocaleTimeString()}`); } } })
       .then(s => (cancelled ? s() : (stop = s)))
-      .catch(() => setError('AI analysis unavailable. You can stay in the room.'));
+      .catch(() => {
+        setError('AI analysis unavailable. You can stay in the room.');
+        if (cancelled) return;
+        // Report the failure so the host can see it.
+        const report = setInterval(() => buffer.current.push({ timestamp: new Date().toISOString(), analysisStatus: 'failed', faceDetected: false }), 1000);
+        stop = () => clearInterval(report);
+      });
     return () => { cancelled = true; stop?.(); clearInterval(timer); };
   }, [consent, live]);
 

@@ -42,5 +42,7 @@ test('room, capacity, permission, consent and storage rules', async () => {
     assert.equal((await send()).body.stored, 0);
     await call('PUT', `${path}/consent`, guest, { granted: false });
     assert.equal((await send()).status, 403);
+    const indexes = await mongoose.model('AiObservation').collection.indexes();
+    assert.equal(indexes.find(i => i.expireAfterSeconds)?.expireAfterSeconds, 90 * 86400);
   } finally { server.close(); await mongoose.disconnect(); }
 });

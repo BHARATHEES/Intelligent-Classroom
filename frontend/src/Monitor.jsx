@@ -18,7 +18,7 @@ export default function Monitor({ roomId }) {
     <Table responsive bordered size="sm">
       <thead><tr>{['Name', 'AI status', 'Face', 'Head', 'Expression', 'Gestures', 'Alerts'].map(h => <th key={h}>{h}</th>)}</tr></thead>
       <tbody>{rows.map(r => <tr key={r.userId}>
-        <td>{r.name}</td><td>{STATUS[r.status]}</td>
+        <td>{r.name}</td><td>{r.cameraOff ? 'Camera off' : STATUS[r.status]}</td>
         <td>{r.status === 'active' ? (r.faceDetected ? 'Yes' : 'No') : '–'}</td>
         <td>{r.direction ?? '–'}</td><td>{r.expression ?? '–'}</td>
         <td>{r.gestures?.join(', ').replaceAll('_', ' ') || '–'}</td><td>{r.alertCount}</td>

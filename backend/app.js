@@ -6,7 +6,7 @@ import bcrypt from 'bcryptjs';
 import { randomBytes } from 'node:crypto';
 import { rateLimit } from 'express-rate-limit';
 import { isValidObjectId } from 'mongoose';
-import { User, Room, Consent, Observation, Alert, Report, UserSettings } from './models.js';
+import { User, Room, Consent, Observation, Alert, Report, UserSettings, RETENTION_DAYS } from './models.js';
 import { raiseAlerts, generateReports } from './reports.js';
 
 const EXPRESSIONS = [undefined, null, 'neutral', 'happy', 'sad', 'angry', 'fearful', 'disgusted', 'surprised'];
@@ -133,7 +133,8 @@ export function createApp({ verifyGoogle, secret, origin, livekit }) {
     if (req.room.status !== 'live') return fail(res, 409, 'Session is not live');
     if (!await Consent.exists({ roomId: req.room.id, userId: req.userId, granted: true })) return fail(res, 403, 'No AI consent');
     const list = req.body?.observations;
-    const valid = o => o && !Number.isNaN(Date.parse(o.timestamp)) && typeof o.faceDetected !== 'object'
+    const valid = o => o && Math.abs(Date.now() - Date.parse(o.timestamp)) < 86400000
+      && [undefined, true].includes(o.cameraOff) && typeof o.faceDetected !== 'object'
       && EXPRESSIONS.includes(o.expression)
       && (o.expressionConfidence === undefined || (typeof o.expressionConfidence === 'number' && o.expressionConfidence >= 0 && o.expressionConfidence <= 1))
       && (o.gestures === undefined || (Array.isArray(o.gestures) && o.gestures.length <= 5 && o.gestures.every(g => GESTURES.includes(g))))
@@ -144,7 +145,7 @@ export function createApp({ verifyGoogle, secret, origin, livekit }) {
     const result = await Observation.bulkWrite(list.map(o => {
       const key = { roomId: req.room._id, userId: req.userId, timestamp: new Date(o.timestamp) };
       return { updateOne: { filter: key, upsert: true, update: { $setOnInsert: {
-        faceDetected: o.faceDetected === true, direction: o.headPose?.direction, analysisStatus: o.analysisStatus,
+        faceDetected: o.faceDetected === true, direction: o.headPose?.direction, analysisStatus: o.analysisStatus, cameraOff: o.cameraOff,
         expression: o.expression, expressionConfidence: o.expressionConfidence, gestures: o.gestures } } } };
     }));
     const found = await raiseAlerts(req.room.id, req.userId, Object.keys(result.upsertedIds).map(i => list[i]));
@@ -169,13 +170,15 @@ export function createApp({ verifyGoogle, secret, origin, livekit }) {
       const o = await Observation.findOne(key).sort({ timestamp: -1 }).lean();
       // Freshness uses the server's insert time, so a participant's clock does not matter.
       if (!o || Date.now() - o._id.getTimestamp() > 15000) return { ...row, status: 'no_recent_data' };
-      if (o.analysisStatus !== 'completed') return { ...row, status: 'unavailable' };
+      if (o.analysisStatus !== 'completed') return { ...row, status: 'unavailable', cameraOff: o.cameraOff };
       return { ...row, status: 'active', faceDetected: o.faceDetected, direction: o.direction,
         expression: o.expression, gestures: o.gestures };
     })));
   });
   const sendReport = async (req, res, userId) => {
     if (req.room.status !== 'ended') return fail(res, 409, 'Session has not ended');
+    // Never rebuild a report from data that has already expired.
+    if (Date.now() - req.room.endedAt > RETENTION_DAYS * 86400000) return fail(res, 410, `Reports are removed after ${RETENTION_DAYS} days`);
     const find = () => Report.findOne({ roomId: req.room.id, userId });
     let report = await find();
     if (!report) { await generateReports(req.room.id); report = await find(); }

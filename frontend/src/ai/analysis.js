@@ -17,7 +17,9 @@ export function headDirection(m, c = CONFIG) {
 
 const RULES = {
   hand_raised: o => Boolean(o.gestures?.includes('hand_raised')),
-  face_missing: o => !o.faceDetected,
+  camera_off: o => o.cameraOff === true,
+  ai_unavailable: o => o.analysisStatus === 'failed' && !o.cameraOff,
+  face_missing: o => o.analysisStatus === 'completed' && !o.faceDetected,
   looking_down: o => o.headPose?.direction === 'down',
   looking_away: o => ['left', 'right'].includes(o.headPose?.direction),
 };
@@ -31,8 +33,8 @@ export function createAlertTracker(c = CONFIG) {
     const gap = previous !== null && t - previous > c.maxGapMs;
     previous = t;
     return Object.entries(RULES).flatMap(([type, matches]) => {
-      if (gap || o.analysisStatus !== 'completed' || !matches(o)) delete since[type];
-      if (o.analysisStatus !== 'completed' || !matches(o)) return [];
+      if (gap || !matches(o)) delete since[type];
+      if (!matches(o)) return [];
       since[type] ??= t;
       if (t - since[type] < (c.sustainFor?.[type] ?? c.sustainMs) || t - (last[type] ?? -Infinity) < c.cooldownMs) return [];
       last[type] = t;

@@ -48,7 +48,7 @@ export function Settings({ onLogout }) {
     <Form.Check className="mt-3" type="switch" id="aiEnabled" label="Offer AI analysis in my rooms (consent is still asked each time)"
       checked={settings.aiEnabled ?? true} onChange={e => change({ aiEnabled: e.target.checked })} />
     <h5 className="mt-4">Privacy and data</h5>
-    <p>Video is not recorded by this app. Derived results, alerts and reports are kept until you delete your account; there is no automatic expiry yet.</p>
+    <p>Video is not recorded by this app. Derived results, alerts and reports are removed automatically after 90 days, or sooner if you delete your account. Room and consent records are kept until then.</p>
     {!confirming ? <Button variant="outline-danger" onClick={() => setConfirming(true)}>Delete account</Button>
       : <Alert variant="danger">This permanently deletes your profile, results and reports, and ends your live rooms.{' '}
         <Button variant="danger" size="sm" onClick={remove}>Delete permanently</Button>{' '}

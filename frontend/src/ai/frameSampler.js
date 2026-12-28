@@ -50,6 +50,7 @@ export async function startSampling({ video, consent, wasmPath, modelPath, onObs
     const now = performance.now(), report = now - lastReport >= intervalMs;
     frames += 1;
     try {
+      if (!video.srcObject) o.cameraOff = true;
       if (video.readyState < 2) throw new Error('no frame');
       const matrix = model.detectForVideo(video, now).facialTransformationMatrixes?.[0];
       o.faceDetected = Boolean(matrix);
