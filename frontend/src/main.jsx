@@ -5,6 +5,8 @@ import { Alert, Button, Container, Form } from 'react-bootstrap';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import { api } from './api.js';
 import './responsive.css';
+import Landing from './Landing.jsx';
+import Join from './Join.jsx';
 import Room from './Room.jsx';
 import Report from './Report.jsx';
 import { Profile, Settings } from './Account.jsx';
@@ -25,9 +27,7 @@ function Login({ onDone }) {
     }, 200);
     return () => clearInterval(timer);
   }, []);
-  return (<><h2>Intelligent Classroom</h2>
-    <p>Online classroom with consent-based engagement estimates processed in your browser.</p>
-    <div ref={button} />{error && <Alert variant="danger">{error}</Alert>}</>);
+  return (<div><div ref={button} />{error && <Alert variant="danger">{error}</Alert>}</div>);
 }
 
 function Dashboard() {
@@ -35,6 +35,7 @@ function Dashboard() {
   const [created, setCreated] = useState(), [error, setError] = useState('');
   const [data, setData] = useState();
   useEffect(() => { api('/dashboard').then(setData).catch(e => setError(e.message)); }, [created]);
+  const [copied, setCopied] = useState();
   const create = () => api('/rooms', 'POST').then(setCreated).catch(e => setError(e.message));
   const join = e => {
     e.preventDefault();
@@ -48,6 +49,10 @@ function Dashboard() {
       <p>{data.rooms.filter(r => r.isHost).length} created · {data.rooms.filter(r => !r.isHost).length} joined</p></>}
     <Button onClick={create}>Create room</Button>
     {created && <Alert className="mt-3">Room ID: <b>{created.roomId}</b><br />Passcode (shown once): <b>{created.passcode}</b><br />
+      <Button size="sm" variant="outline-primary" className="me-3"
+        onClick={() => navigator.clipboard.writeText(`${location.origin}/join/${created.roomId}#${created.passcode}`)
+          .then(() => setCopied(created.roomId)).catch(() => setError('Could not copy the link'))}>
+        {copied === created.roomId ? 'Link copied' : 'Copy invitation link'}</Button>
       <Link to={`/room/${created.roomId}`}>Enter room</Link></Alert>}
     <Form onSubmit={join} className="mt-4" style={{ maxWidth: 400 }}>
       <Form.Control name="roomId" placeholder="Room ID" aria-label="Room ID" required className="mb-2" />
@@ -73,9 +78,10 @@ function App() {
   useEffect(() => { if (signedIn) api('/settings').then(savePrefs).catch(() => {}); }, [signedIn]);
   const logout = () => { sessionStorage.clear(); location.assign('/'); };
   return (<Container className="py-4">
-    {!signedIn ? <Login onDone={() => setSignedIn(true)} /> : <BrowserRouter>
+    {!signedIn ? <Landing><Login onDone={() => setSignedIn(true)} /></Landing> : <BrowserRouter>
       <nav className="d-print-none d-flex flex-wrap gap-2 align-items-center justify-content-between mb-4"><span className="d-flex gap-3"><Link to="/">Dashboard</Link><Link to="/profile">Profile</Link><Link to="/settings">Settings</Link></span><Button size="sm" variant="outline-secondary" onClick={logout}>Log out</Button></nav>
-      <Routes><Route path="/" element={<Dashboard />} /><Route path="/profile" element={<Profile />} /><Route path="/settings" element={<Settings onLogout={logout} />} />
+      <Routes><Route path="/" element={<Dashboard />} /><Route path="/join/:roomId" element={<Join />} />
+        <Route path="/profile" element={<Profile />} /><Route path="/settings" element={<Settings onLogout={logout} />} />
         <Route path="/room/:roomId" element={<Room />} />
         <Route path="/report/:roomId/:kind" element={<Report />} /><Route path="*" element={<p>Page not found</p>} /></Routes>
     </BrowserRouter>}

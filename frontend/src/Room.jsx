@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Alert, Button, Form, ListGroup } from 'react-bootstrap';
 import { api } from './api.js';
 import Monitor from './Monitor.jsx';
@@ -23,6 +23,7 @@ function AiFeed({ video }) {
 
 export default function Room() {
   const { roomId } = useParams();
+  const go = useNavigate();
   const path = `/rooms/${roomId}`;
   const video = useRef(null), buffer = useRef([]);
   const [room, setRoom] = useState(), [alerts, setAlerts] = useState([]), [latest, setLatest] = useState();
@@ -80,6 +81,9 @@ export default function Room() {
     if (!granted) { setConsent(false); buffer.current = []; }
     try { await api(`${path}/consent`, 'PUT', { granted }); setConsent(granted); } catch (e) { show(e); }
   };
+  const leave = async () => {
+    try { if (live && consent) await flush(); await api(`${path}/leave`, 'POST'); go('/'); } catch (e) { show(e); }
+  };
   const change = async action => {
     try { if (action === 'end') await flush(); await api(`${path}/${action}`, 'POST'); setRoom(await api(path)); }
     catch (e) { show(e); }
@@ -104,6 +108,7 @@ export default function Room() {
       <br />Last movement: {movement} · Motion checks per second: {latest.motionFps ?? '…'}</p>}
     {room?.isHost && room.status === 'waiting' && <Button onClick={() => change('start')}>Start session</Button>}
     {room?.isHost && live && <Button variant="danger" onClick={() => change('end')}>End session</Button>}
+    {room && !room.isHost && room.status !== 'ended' && <Button variant="outline-danger" onClick={leave}>Leave room</Button>}
     {room?.status === 'ended' && <Link to={`/report/${roomId}/me`}>My report</Link>}
     {room?.status === 'ended' && room.isHost && <Link className="ms-3" to={`/report/${roomId}/overall`}>Overall report</Link>}
     {room?.isHost && live && <Monitor roomId={roomId} />}
