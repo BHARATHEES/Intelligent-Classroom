@@ -22,7 +22,7 @@ export function createApp({ verifyGoogle, secret, origin, livekit }) {
   api.post('/auth/google', async (req, res) => {
     let p;
     try { p = await verifyGoogle(req.body?.credential); } catch { return fail(res, 401, 'Google sign-in failed'); }
-    const user = await User.findOneAndUpdate({ googleId: p.sub }, { email: p.email, name: p.name, picture: p.picture }, { upsert: true, new: true });
+    const user = await User.findOneAndUpdate({ googleId: p.sub }, { email: p.email, name: p.name, picture: p.picture }, { upsert: true, returnDocument: 'after' });
     res.json({ token: jwt.sign({ sub: user.id }, secret, { expiresIn: '8h' }), user: { id: user.id, name: user.name } });
   });
 
@@ -57,7 +57,7 @@ export function createApp({ verifyGoogle, secret, origin, livekit }) {
     res.sendStatus(204);
   });
   const settings = (userId, change = {}) => UserSettings.findOneAndUpdate({ userId }, change,
-    { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true });
+    { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true });
   api.get('/settings', async (req, res) => res.json(await settings(req.userId)));
   api.patch('/settings', async (req, res) => {
     const { theme, videoQuality, aiEnabled } = req.body ?? {};
