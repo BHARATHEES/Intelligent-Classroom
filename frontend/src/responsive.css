@@ -1,0 +1,9 @@
+body { overflow-wrap: anywhere; }
+.lk-room-container { height: 70vh; height: 70dvh; min-height: 420px; border-radius: 8px; overflow: hidden; }
+table th, table td { overflow-wrap: normal; white-space: nowrap; }
+@media (max-width: 576px) {
+  .container { padding-left: 12px; padding-right: 12px; }
+  .container .btn:not(.btn-sm):not([class*="lk-"]) { width: 100%; margin-bottom: 8px; }
+  h4 { font-size: 1.2rem; }
+  .lk-room-container { height: 75dvh; }
+}
