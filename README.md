@@ -1,4 +1,6 @@
 # Intelligent classroom: AI core (first stage)
+Intelligent Student Engagement and Behaviour Assessment System Using Facial Expressions and Dynamic Gesture Analysis
+
 Run tests: `npm install && npm test`
 ## Still to build
 - [x] Backend core: Google login, rooms (hashed passcode, 10 limit), consent, observation storage
