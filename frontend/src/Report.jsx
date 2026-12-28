@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Button, Card, Col, ProgressBar, Row, Table } from 'react-bootstrap';
 import { api } from './api.js';
+import Loading from './Loading.jsx';
 
 const label = s => s.replaceAll('_', ' ');
 
@@ -26,7 +27,7 @@ export default function Report() {
   const { roomId, kind } = useParams();
   const [data, setData] = useState(), [error, setError] = useState('');
   useEffect(() => { setData(); api(`/reports/rooms/${roomId}/${kind}`).then(setData).catch(e => setError(e.message)); }, [roomId, kind]);
-  if (!data) return <p>{error || 'Loading…'}</p>;
+  if (!data) return error ? <p>{error}</p> : <Loading text="Preparing your report…" />;
   const mine = kind === 'me';
   const score = mine ? data.engagement.score : data.indicator;
   const coverage = mine ? data.engagement.coverage : data.coverage;

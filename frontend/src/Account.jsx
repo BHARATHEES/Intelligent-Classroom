@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { Alert, Button, Form, Image } from 'react-bootstrap';
 import { api } from './api.js';
 import { prefs, savePrefs } from './prefs.js';
+import Loading from './Loading.jsx';
 
 export function Profile() {
   const [data, setData] = useState(), [message, setMessage] = useState('');
   useEffect(() => { api('/users/me').then(setData).catch(e => setMessage(e.message)); }, []);
-  if (!data) return <p>{message || 'Loading…'}</p>;
+  if (!data) return message ? <p>{message}</p> : <Loading />;
   const { user, stats } = data;
   const save = e => { e.preventDefault();
     api('/users/me', 'PATCH', Object.fromEntries(new FormData(e.target))).then(() => setMessage('Saved')).catch(x => setMessage(x.message)); };
@@ -47,6 +48,9 @@ export function Settings({ onLogout }) {
           {options.map(o => <option key={o}>{o}</option>)}</Form.Select></Form.Group>)}
     <Form.Check className="mt-3" type="switch" id="aiEnabled" label="Offer AI analysis in my rooms (consent is still asked each time)"
       checked={settings.aiEnabled ?? true} onChange={e => change({ aiEnabled: e.target.checked })} />
+    <Form.Check className="mt-2" type="switch" id="notifications" label="Show pop-up notifications for new alerts (this browser)"
+      defaultChecked={(localStorage.getItem('notifications') ?? 'on') === 'on'}
+      onChange={e => localStorage.setItem('notifications', e.target.checked ? 'on' : 'off')} />
     <h5 className="mt-4">Privacy and data</h5>
     <p>Video is not recorded by this app. Derived results, alerts and reports are removed automatically after 90 days, or sooner if you delete your account. Room and consent records are kept until then.</p>
     {!confirming ? <Button variant="outline-danger" onClick={() => setConfirming(true)}>Delete account</Button>

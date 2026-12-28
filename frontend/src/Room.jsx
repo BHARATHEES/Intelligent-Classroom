@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { Alert, Button, Form, ListGroup } from 'react-bootstrap';
+import { Alert, Button, Form, ListGroup, Toast, ToastContainer } from 'react-bootstrap';
 import { api } from './api.js';
 import { io } from 'socket.io-client';
 import Chat from './Chat.jsx';
@@ -38,6 +38,8 @@ export default function Room() {
       .catch(() => setError('AI models could not load. Check your internet and reload.'));
   }, []);
   const socket = useRef(null), [messages, setMessages] = useState([]);
+  // Pop up only alerts that arrive after the page has loaded its first list.
+  const newest = useRef(null), [toast, setToast] = useState(null);
   const show = e => setError(e.message);
 
   const flush = async () => {
@@ -57,7 +59,10 @@ export default function Room() {
   }, [roomId, call]);
 
   useEffect(() => {
-    const poll = () => Promise.all([api(path), api(`${path}/alerts`)]).then(([r, a]) => { setRoom(r); setAlerts(a); }).catch(show);
+    const poll = () => Promise.all([api(path), api(`${path}/alerts`)]).then(([r, a]) => { setRoom(r); setAlerts(a);
+      const top = a[0]?._id ?? '';
+      if (newest.current !== null && top && top !== newest.current && (localStorage.getItem('notifications') ?? 'on') === 'on') setToast(a[0]);
+      newest.current = top; }).catch(show);
     poll();
     const timer = setInterval(poll, 5000); // fallback if the live connection drops
     const s = io(import.meta.env.VITE_SOCKET_URL || undefined, { auth: { token: sessionStorage.token } });
@@ -105,6 +110,12 @@ export default function Room() {
   };
 
   return (<>
+    <ToastContainer position="top-end" containerPosition="fixed" className="p-3">
+      <Toast show={Boolean(toast)} onClose={() => setToast(null)} delay={5000} autohide>
+        <Toast.Header><strong className="me-auto">New alert</strong></Toast.Header>
+        <Toast.Body>{toast?.type.replaceAll('_', ' ')}{room?.isHost && ` · ${toast?.name ?? ''}`}</Toast.Body>
+      </Toast>
+    </ToastContainer>
     <h4>Room {roomId}</h4>
     <p>Status: {room?.status ?? 'loading'} · {room?.count ?? 0}/10 joined</p>
     {error && <Alert variant="warning" dismissible onClose={() => setError('')}>{error}</Alert>}
