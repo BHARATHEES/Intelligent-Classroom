@@ -16,3 +16,7 @@ h1, h2, h3, h4, h5 { font-weight: 700; letter-spacing: -0.01em; }
 .banner { background: linear-gradient(135deg, #1e2670, #3b4cca); color: #fff; border-radius: 16px; padding: 24px; }
 .stat { font-size: 2rem; font-weight: 800; color: var(--brand); }
 [data-bs-theme="dark"] .stat { color: #96a2ff; }
+
+/* Full-height sign-in page: title at the top, box in the centre, Google button at the bottom. */
+.hero.landing { min-height: calc(100vh - 48px); min-height: calc(100dvh - 48px); margin-bottom: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 24px; }
+.login-box { width: 100%; max-width: 360px; }
