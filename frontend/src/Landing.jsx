@@ -1,21 +1,24 @@
-import { Button, Card, Form } from 'react-bootstrap';
+import { Button, Form } from 'react-bootstrap';
 
-// The username and password box is a placeholder for later: it is disabled and sends nothing.
+// Username login is display-only for now: the fields are disabled and send nothing.
 export default function Landing({ children }) {
-  return (<div className="hero landing text-center">
-    <header>
-      <h1 className="h2">Intelligent Student Engagement and Behaviour Assessment System</h1>
-      <p className="lead mb-0">Using facial expressions and dynamic gesture analysis</p>
-    </header>
-    <Card body className="login-box text-start">
-      <Form.Control disabled placeholder="Username" aria-label="Username" className="mb-2" />
-      <Form.Control disabled type="password" placeholder="Password" aria-label="Password" className="mb-3" />
-      <Button disabled className="w-100">Login</Button>
-      <p className="small text-muted text-center mt-2 mb-0">Coming soon. Please sign in with Google below.</p>
-    </Card>
-    <div>
+  return (<div className="signin">
+    <div className="signin-card">
+      <div className="d-flex justify-content-center align-items-center mb-3">
+        <span className="logo">IC</span><h1 className="h4 mb-0">Intelligent Classroom</h1>
+      </div>
+      <h2 className="h4 text-center signin-accent mb-4">Hi, Welcome Back!</h2>
+      <Form.Group controlId="username" className="mb-3">
+        <Form.Label>Username</Form.Label><Form.Control disabled placeholder="Enter your email" />
+      </Form.Group>
+      <Form.Group controlId="password" className="mb-4">
+        <Form.Label>Password</Form.Label><Form.Control disabled type="password" placeholder="Enter your password" />
+      </Form.Group>
+      <Button disabled className="signin-button w-100">Login</Button>
+      <p className="small text-muted text-center mt-2 mb-1">Username login is coming soon. Please use Google.</p>
+      <p className="text-center mb-2">Or</p>
       <div className="d-flex justify-content-center">{children}</div>
-      <p className="small opacity-75 mt-3 mb-0">AI analysis runs only with your consent. Video is not recorded by this app.</p>
     </div>
+    <p className="small text-muted text-center mt-3 mb-0">AI analysis runs only with your consent. Video is not recorded by this app.</p>
   </div>);
 }

@@ -17,6 +17,11 @@ h1, h2, h3, h4, h5 { font-weight: 700; letter-spacing: -0.01em; }
 .stat { font-size: 2rem; font-weight: 800; color: var(--brand); }
 [data-bs-theme="dark"] .stat { color: #96a2ff; }
 
-/* Full-height sign-in page: title at the top, box in the centre, Google button at the bottom. */
-.hero.landing { min-height: calc(100vh - 48px); min-height: calc(100dvh - 48px); margin-bottom: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 24px; }
-.login-box { width: 100%; max-width: 360px; }
+/* Sign-in page */
+body:has(.signin) { background: #eef1fa; }
+.signin { min-height: calc(100vh - 48px); min-height: calc(100dvh - 48px); display: flex; flex-direction: column; justify-content: center; align-items: center; }
+.signin-card { width: 100%; max-width: 520px; padding: 28px clamp(20px, 6vw, 48px); background: #f8f6ff; border-radius: 16px; box-shadow: 0 2px 10px rgb(80 60 160 / 10%); color: #15151f; }
+.signin-card .logo { margin-right: 10px; background: #7c52f4; }
+.signin-card .form-control:disabled { background: #eee9fe; border-color: #e4ddfc; }
+.signin-accent { color: #7c52f4; }
+.signin-button, .signin-button:disabled { --bs-btn-disabled-bg: #7c52f4; --bs-btn-disabled-border-color: #7c52f4; --bs-btn-disabled-opacity: 1; padding: .7rem; }
