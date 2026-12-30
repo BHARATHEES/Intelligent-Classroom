@@ -26,6 +26,11 @@ export function Profile() {
 
 export function Settings({ onLogout }) {
   const [settings, setSettings] = useState(prefs()), [devices, setDevices] = useState([]), [error, setError] = useState('');
+  useEffect(() => {
+    const sync = () => setSettings(prefs());
+    addEventListener('prefs', sync);
+    return () => removeEventListener('prefs', sync);
+  }, []);
   const listDevices = () => navigator.mediaDevices.enumerateDevices().then(setDevices);
   useEffect(() => { listDevices(); }, []);
   const allow = () => navigator.mediaDevices.getUserMedia({ video: true, audio: true })
@@ -42,7 +47,7 @@ export function Settings({ onLogout }) {
         {devices.filter(d => d.kind === kind && d.label).map(d => <option key={d.deviceId} value={d.deviceId}>{d.label}</option>)}
       </Form.Select></Form.Group>)}
     <Button size="sm" variant="outline-primary" onClick={allow}>Show my devices</Button>
-    {[['videoQuality', 'Video quality', ['low', 'medium', 'high']], ['theme', 'Theme', ['light', 'dark']]].map(([key, label, options]) =>
+    {[['videoQuality', 'Video quality', ['low', 'medium', 'high']], ['theme', 'Theme', ['light', 'dim', 'dark']]].map(([key, label, options]) =>
       <Form.Group key={key} controlId={key} className="mt-2"><Form.Label>{label}</Form.Label>
         <Form.Select value={settings[key]} onChange={e => change({ [key]: e.target.value })}>
           {options.map(o => <option key={o}>{o}</option>)}</Form.Select></Form.Group>)}

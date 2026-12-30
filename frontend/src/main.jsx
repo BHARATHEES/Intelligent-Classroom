@@ -9,6 +9,7 @@ import './theme.css';
 import Loading from './Loading.jsx';
 import Landing from './Landing.jsx';
 import Join from './Join.jsx';
+import ThemeToggle from './ThemeToggle.jsx';
 import Room from './Room.jsx';
 import Report from './Report.jsx';
 import { Profile, Settings } from './Account.jsx';
@@ -75,8 +76,9 @@ function Dashboard() {
         {list.map(r => <div key={r.id} className="panel mb-2">
           <Badge className="me-2" bg={r.status === 'live' ? 'danger' : r.status === 'waiting' ? 'warning' : 'secondary'}>{r.status}</Badge>
           <span className="me-3">{new Date(r.createdAt).toLocaleString()}</span>
-          {r.status === 'ended' ? <Link to={`/report/${r.id}/me`}>My report</Link> : <Link to={`/room/${r.id}`}>Open</Link>}
-          {r.status === 'ended' && r.isHost && <Link className="ms-3" to={`/report/${r.id}/overall`}>Overall report</Link>}
+          {r.status === 'ended' ? <Link className="btn btn-sm btn-primary" to={`/report/${r.id}/me`}>My report</Link>
+            : <Link className="btn btn-sm btn-primary" to={`/room/${r.id}`}>Open</Link>}
+          {r.status === 'ended' && r.isHost && <Link className="btn btn-sm btn-outline-primary ms-2" to={`/report/${r.id}/overall`}>Overall report</Link>}
         </div>)}
       </section>);
     })}
@@ -93,7 +95,7 @@ function App() {
       <nav className="topbar d-print-none d-flex flex-wrap gap-3 align-items-center justify-content-between pb-3 mb-4">
         <Link to="/" className="d-flex align-items-center text-body"><span className="logo">IC</span>Intelligent Classroom</Link>
         <span className="d-flex gap-3 align-items-center"><NavLink to="/" end>Dashboard</NavLink><NavLink to="/profile">Profile</NavLink>
-          <NavLink to="/settings">Settings</NavLink><Button size="sm" variant="outline-secondary" onClick={logout}>Log out</Button></span>
+          <NavLink to="/settings">Settings</NavLink><ThemeToggle /><Button size="sm" variant="outline-secondary" onClick={logout}>Log out</Button></span>
       </nav>
       <Routes><Route path="/" element={<Dashboard />} /><Route path="/join/:roomId" element={<Join />} />
         <Route path="/profile" element={<Profile />} /><Route path="/settings" element={<Settings onLogout={logout} />} />

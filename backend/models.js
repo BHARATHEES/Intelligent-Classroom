@@ -24,6 +24,6 @@ report.index({ roomId: 1, userId: 1 }, { unique: true });
 report.index({ createdAt: 1 }, expire);
 export const Report = model('EngagementReport', report);
 export const UserSettings = model('UserSettings', new Schema({ userId: { ...id, unique: true },
-  theme: { type: String, enum: ['light', 'dark'], default: 'light' },
+  theme: { type: String, enum: ['light', 'dim', 'dark'], default: 'light' },
   videoQuality: { type: String, enum: ['low', 'medium', 'high'], default: 'medium' },
   aiEnabled: { type: Boolean, default: true } }));
