@@ -3,7 +3,8 @@ import cors from 'cors';
 import { AccessToken, RoomServiceClient } from 'livekit-server-sdk';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
-import { randomBytes } from 'node:crypto';
+import { claimForRoom } from './devices.js';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { rateLimit } from 'express-rate-limit';
 import { isValidObjectId } from 'mongoose';
 import { User, Room, Consent, Observation, Alert, Report, UserSettings, RETENTION_DAYS } from './models.js';
@@ -22,14 +23,17 @@ export function createApp({ verifyGoogle, secret, origin, livekit }) {
   api.post('/auth/google', async (req, res) => {
     let p;
     try { p = await verifyGoogle(req.body?.credential); } catch { return fail(res, 401, 'Google sign-in failed'); }
-    const user = await User.findOneAndUpdate({ googleId: p.sub }, { email: p.email, name: p.name, picture: p.picture }, { upsert: true, returnDocument: 'after' });
-    res.json({ token: jwt.sign({ sub: user.id }, secret, { expiresIn: '8h' }), user: { id: user.id, name: user.name } });
+    const sid = randomUUID(); // identifies this sign-in (one per device)
+    const user = await User.findOneAndUpdate({ googleId: p.sub },
+      { $set: { email: p.email, name: p.name, picture: p.picture }, $push: { sids: { $each: [sid], $slice: -10 } } },
+      { upsert: true, returnDocument: 'after' });
+    res.json({ token: jwt.sign({ sub: user.id, sid }, secret, { expiresIn: '8h' }), user: { id: user.id, name: user.name } });
   });
 
   api.use(async (req, res, next) => {
-    try { req.userId = jwt.verify(req.headers.authorization?.split(' ')[1], secret).sub; }
+    try { ({ sub: req.userId, sid: req.sid } = jwt.verify(req.headers.authorization?.split(' ')[1], secret)); }
     catch { return fail(res, 401, 'Sign in required'); }
-    await User.exists({ _id: req.userId }) ? next() : fail(res, 401, 'Account no longer exists');
+    req.sid && await User.exists({ _id: req.userId, sids: req.sid }) ? next() : fail(res, 401, 'You were signed out. Please sign in again.');
   });
   api.get('/auth/me', async (req, res) => res.json(await User.findById(req.userId, 'name email')));
 
@@ -113,6 +117,7 @@ export function createApp({ verifyGoogle, secret, origin, livekit }) {
   for (const [path, from, to] of [['start', 'waiting', 'live'], ['end', 'live', 'ended']]) {
     api.post(`/rooms/:roomId/${path}`, host, async (req, res) => {
       const r = await Room.updateOne({ _id: req.room.id, status: from }, { status: to, [`${path}edAt`]: new Date() });
+      if (r.modifiedCount && to === 'live') await claimForRoom(req.app.locals.io, req.room.id, req.userId, req.sid);
       if (r.modifiedCount && to === 'ended') await generateReports(req.room.id);
       if (r.modifiedCount && to === 'ended' && livekit?.url) {
         // Disconnects everyone from the call. Failure here must not undo the ended session.

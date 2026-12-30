@@ -18,14 +18,14 @@ savePrefs(prefs());
 
 function Login({ onDone }) {
   const button = useRef(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(sessionStorage.notice ?? '');
   useEffect(() => {
     const timer = setInterval(() => {
       if (!window.google) return;
       clearInterval(timer);
       window.google.accounts.id.initialize({ client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,
         callback: ({ credential }) => api('/auth/google', 'POST', { credential })
-          .then(d => { sessionStorage.token = d.token; onDone(); }).catch(e => setError(e.message)) });
+          .then(d => { sessionStorage.token = d.token; delete sessionStorage.notice; onDone(); }).catch(e => setError(e.message)) });
       window.google.accounts.id.renderButton(button.current, { theme: 'outline' });
     }, 200);
     return () => clearInterval(timer);
@@ -89,6 +89,12 @@ function Dashboard() {
 function App() {
   const [signedIn, setSignedIn] = useState(Boolean(sessionStorage.token));
   useEffect(() => { if (signedIn) api('/settings').then(savePrefs).catch(() => {}); }, [signedIn]);
+  // Notice a sign-out even on pages that are not loading anything.
+  useEffect(() => {
+    if (!signedIn) return;
+    const timer = setInterval(() => api('/auth/me').catch(() => {}), 10000);
+    return () => clearInterval(timer);
+  }, [signedIn]);
   const logout = () => { sessionStorage.clear(); location.assign('/'); };
   return (<Container className="py-4">
     {!signedIn ? <Landing><Login onDone={() => setSignedIn(true)} /></Landing> : <BrowserRouter>

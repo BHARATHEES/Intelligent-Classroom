@@ -33,7 +33,11 @@ test('room, capacity, permission, consent and storage rules', async () => {
     const outsider = others[joins.findIndex(j => j.status !== 200)];
     assert.equal((await call('POST', `${path}/media-token`, outsider)).status, 403);
     assert.equal((await call('POST', `${path}/start`, guest)).status, 403);
+    const secondDevice = (await call('POST', '/auth/google', '', { credential: 'u0' })).body.token;
+    assert.equal((await call('GET', '/auth/me', secondDevice)).status, 200);
     assert.equal((await call('POST', `${path}/start`, hostToken)).status, 200);
+    assert.equal((await call('GET', '/auth/me', secondDevice)).status, 401);
+    assert.equal((await call('GET', '/auth/me', hostToken)).status, 200);
     const batch = { observations: [{ timestamp: new Date().toISOString(), analysisStatus: 'completed', faceDetected: true }] };
     const send = () => call('POST', `${path}/observations`, guest, batch);
     assert.equal((await send()).status, 403);

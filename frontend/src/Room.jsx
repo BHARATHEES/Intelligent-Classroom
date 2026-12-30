@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Alert, Button, Form, ListGroup, Toast, ToastContainer, Badge, Row, Col } from 'react-bootstrap';
-import { api } from './api.js';
+import { api, signOut } from './api.js';
 import { io } from 'socket.io-client';
 import Chat from './Chat.jsx';
 import VideoGrid from './VideoGrid.jsx';
@@ -71,6 +71,7 @@ export default function Room() {
     socket.current = s;
     s.on('connect', () => s.emit('room:join', roomId)); // also runs after reconnecting
     s.on('alert:created', poll);
+    s.on('logged-out', signOut);
     s.on('session:changed', poll);
     s.on('chat:message', m => setMessages(list => [...list.slice(-99), m]));
     return () => { clearInterval(timer); s.close(); setMessages([]); };

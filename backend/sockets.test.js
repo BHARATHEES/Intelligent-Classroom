@@ -16,11 +16,11 @@ test('only members join and receive chat', async () => {
   const io = attachSockets(server, app, options);
   const clients = [];
   try {
-    const [a, b] = await User.create([{ googleId: 'a', name: 'A' }, { googleId: 'b', name: 'B' }]);
+    const [a, b] = await User.create([{ googleId: 'a', name: 'A', sids: ['1', '2'] }, { googleId: 'b', name: 'B', sids: ['1'] }]);
     const room = await Room.create({ hostId: a._id, members: [a._id], passcodeHash: 'x' });
     const client = token => { const c = connect(`http://127.0.0.1:${server.address().port}`, { auth: { token } }); clients.push(c); return c; };
     assert.equal((await new Promise(r => client('bad').on('connect_error', r))).message, 'Sign in required');
-    const member = client(jwt.sign({ sub: a.id }, 's')), outsider = client(jwt.sign({ sub: b.id }, 's'));
+    const member = client(jwt.sign({ sub: a.id, sid: '1' }, 's')), outsider = client(jwt.sign({ sub: b.id, sid: '1' }, 's'));
     assert.equal((await member.emitWithAck('room:join', room.id)).ok, true);
     assert.equal((await outsider.emitWithAck('room:join', room.id)).error, 'Not a member');
     let leaked = false;
@@ -30,5 +30,11 @@ test('only members join and receive chat', async () => {
     assert.equal((await got).text, 'hello');
     await new Promise(r => setTimeout(r, 200));
     assert.equal(leaked, false);
+    // A second device entering a live session signs the first one out.
+    await Room.updateOne({ _id: room._id }, { status: 'live' });
+    const kicked = new Promise(r => member.on('logged-out', r));
+    await client(jwt.sign({ sub: a.id, sid: '2' }, 's')).emitWithAck('room:join', room.id);
+    await kicked;
+    assert.deepEqual([...(await User.findById(a._id)).sids], ['2']);
   } finally { clients.forEach(c => c.close()); io.close(); await mongoose.disconnect(); }
 });

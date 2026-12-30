@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 const { Schema, model } = mongoose;
 const id = { type: Schema.Types.ObjectId, required: true };
-export const User = model('User', new Schema({ googleId: { type: String, unique: true }, email: String, name: String, picture: String, institution: String, course: String }, { timestamps: true }));
+export const User = model('User', new Schema({ googleId: { type: String, unique: true }, email: String, name: String, picture: String, institution: String, course: String, sids: [String] }, { timestamps: true }));
 export const Room = model('Room', new Schema({ hostId: id, passcodeHash: String, members: [Schema.Types.ObjectId],
   status: { type: String, enum: ['waiting', 'live', 'ended'], default: 'waiting' }, startedAt: Date, endedAt: Date }, { timestamps: true }));
 const consent = new Schema({ roomId: id, userId: id, granted: Boolean, version: String, grantedAt: Date, withdrawnAt: Date });
