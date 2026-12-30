@@ -9,3 +9,34 @@ table th, table td { overflow-wrap: normal; white-space: nowrap; }
 }
 /* The classroom chat below replaces the call chat. */
 .lk-chat-toggle { display: none !important; }
+
+/* Video call: use the full window width and show every participant. */
+.call-area.lk-room-container { width: 96vw; margin-left: calc(50% - 48vw); height: auto; min-height: 0; display: flex; flex-direction: column; overflow: visible; }
+.video-grid { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: 8px; padding: 8px; }
+.video-grid .lk-participant-tile { aspect-ratio: 4 / 3; min-width: 0; }
+.video-grid .shared-screen { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
+@media (max-width: 900px) { .video-grid { grid-template-columns: repeat(min(var(--columns), 3), minmax(0, 1fr)); } }
+@media (max-width: 576px) { .video-grid { grid-template-columns: repeat(min(var(--columns), 2), minmax(0, 1fr)); } }
+
+/* Meeting-style stage */
+.call-area.lk-room-container { height: 85vh; height: 85dvh; background: #16171a; border-radius: 12px; overflow: hidden; }
+.call-area .video-grid { flex: 1; min-height: 0; grid-auto-rows: minmax(0, 1fr); padding: 12px; }
+.call-area .video-grid .lk-participant-tile { aspect-ratio: auto; min-height: 0; border-radius: 12px; background: #2b2d31; }
+.call-area .video-grid video { width: 100%; height: 100%; object-fit: cover; }
+.call-area .video-grid .shared-screen { grid-row: span 2; }
+.call-area .video-grid .shared-screen video { object-fit: contain; }
+.call-area .lk-control-bar { justify-content: center; flex-wrap: wrap; border-top: 0; }
+.call-area .lk-control-bar button { border-radius: 999px; }
+.call-area:fullscreen { width: 100vw; height: 100vh; margin: 0; border-radius: 0; }
+
+/* Room page */
+.room-page { width: 96vw; margin-left: calc(50% - 48vw); }
+.room-page .call-area.lk-room-container { width: 100%; margin-left: 0; height: 75vh; height: 75dvh; }
+.room-page .call-area:fullscreen { height: 100vh; }
+.preview { width: 100%; max-height: 60vh; background: #16171a; border-radius: 12px; aspect-ratio: 16 / 9; }
+.ai-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.side-list { max-height: 240px; overflow-y: auto; }
+.room-page section.mt-3 { margin-top: 0 !important; }
+.room-page section .btn { white-space: nowrap; }
+.btn-outline-primary { --bs-btn-color: var(--brand); --bs-btn-border-color: var(--brand); --bs-btn-hover-bg: var(--brand); --bs-btn-hover-border-color: var(--brand); --bs-btn-active-bg: var(--brand); }
+[data-bs-theme="dark"] .btn-outline-primary { --bs-btn-color: #96a2ff; }

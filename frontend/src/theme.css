@@ -5,3 +5,14 @@
 nav a { text-decoration: none; font-weight: 600; }
 .panel, .card { background: var(--bs-tertiary-bg); border: 1px solid var(--bs-border-color); border-radius: 12px; box-shadow: 0 1px 3px rgb(0 0 0 / 6%); }
 .panel { padding: 16px; }
+
+body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+h1, h2, h3, h4, h5 { font-weight: 700; letter-spacing: -0.01em; }
+.btn { border-radius: 10px; font-weight: 600; }
+.form-control, .form-select { border-radius: 10px; padding: .6rem .8rem; }
+.topbar { background: var(--bs-body-bg); border-bottom: 1px solid var(--bs-border-color); }
+.logo { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--brand); color: #fff; font-weight: 800; margin-right: 8px; }
+.hero { background: linear-gradient(135deg, #1e2670, #3b4cca 60%, #5b6ee8); color: #fff; border-radius: 20px; padding: 48px 24px; margin-bottom: 24px; }
+.banner { background: linear-gradient(135deg, #1e2670, #3b4cca); color: #fff; border-radius: 16px; padding: 24px; }
+.stat { font-size: 2rem; font-weight: 800; color: var(--brand); }
+[data-bs-theme="dark"] .stat { color: #96a2ff; }

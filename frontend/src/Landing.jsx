@@ -10,7 +10,7 @@ const STEPS = ['Sign in with Google and create or join a room.', 'Allow your cam
 
 export default function Landing({ children }) {
   return (<>
-    <header className="text-center py-4">
+    <header className="hero text-center">
       <h1 className="h2">Intelligent Student Engagement and Behaviour Assessment System</h1>
       <p className="lead">Using facial expressions and dynamic gesture analysis</p>
       <div className="d-flex justify-content-center">{children}</div>

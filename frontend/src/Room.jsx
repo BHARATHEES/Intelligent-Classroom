@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { Alert, Button, Form, ListGroup, Toast, ToastContainer } from 'react-bootstrap';
+import { Alert, Button, Form, ListGroup, Toast, ToastContainer, Badge, Row, Col } from 'react-bootstrap';
 import { api } from './api.js';
 import { io } from 'socket.io-client';
 import Chat from './Chat.jsx';
+import VideoGrid from './VideoGrid.jsx';
 import Monitor from './Monitor.jsx';
 import { prefs, capture } from './prefs.js';
-import { LiveKitRoom, VideoConference, useLocalParticipant } from '@livekit/components-react';
+import { LiveKitRoom, useLocalParticipant } from '@livekit/components-react';
 import '@livekit/components-styles';
 import { startSampling, loadModels } from './ai/frameSampler.js';
 
@@ -40,6 +41,7 @@ export default function Room() {
   const socket = useRef(null), [messages, setMessages] = useState([]);
   // Pop up only alerts that arrive after the page has loaded its first list.
   const newest = useRef(null), [toast, setToast] = useState(null);
+  const [view, setView] = useState('video'), [copied, setCopied] = useState(false);
   const show = e => setError(e.message);
 
   const flush = async () => {
@@ -109,39 +111,64 @@ export default function Room() {
     catch (e) { show(e); }
   };
 
-  return (<>
+  const invite = sessionStorage[`invite:${roomId}`];
+  const copyInvite = () => navigator.clipboard.writeText(`${location.origin}/join/${roomId}#${invite}`)
+    .then(() => setCopied(true)).catch(() => setError('Could not copy the link'));
+  const monitoring = room?.isHost && live;
+
+  return (<div className="room-page">
     <ToastContainer position="top-end" containerPosition="fixed" className="p-3">
       <Toast show={Boolean(toast)} onClose={() => setToast(null)} delay={5000} autohide>
         <Toast.Header><strong className="me-auto">New alert</strong></Toast.Header>
         <Toast.Body>{toast?.type.replaceAll('_', ' ')}{room?.isHost && ` · ${toast?.name ?? ''}`}</Toast.Body>
       </Toast>
     </ToastContainer>
-    <h4>Room {roomId}</h4>
-    <p>Status: {room?.status ?? 'loading'} · {room?.count ?? 0}/10 joined</p>
+    <div className="panel d-flex flex-wrap gap-2 align-items-center mb-3">
+      <div className="me-auto"><h4 className="mb-1">Classroom <small className="text-muted fs-6">#{roomId.slice(-6)}</small></h4>
+        <Badge bg={live ? 'danger' : room?.status === 'waiting' ? 'warning' : 'secondary'}>{room?.status ?? 'loading'}</Badge>
+        <span className="ms-2 small text-muted">{room?.count ?? 0}/10 joined</span></div>
+      {invite && room?.status !== 'ended' && <Button variant="outline-primary" onClick={copyInvite}>{copied ? 'Link copied' : 'Copy invite'}</Button>}
+      {!call && room && room.status !== 'ended' && <Button variant="outline-primary" onClick={joinVideo}>Join video call</Button>}
+      {room?.isHost && room.status === 'waiting' && <Button onClick={() => change('start')}>Start session</Button>}
+      {room?.isHost && live && <Button variant="danger" onClick={() => change('end')}>End session</Button>}
+      {room && !room.isHost && room.status !== 'ended' && <Button variant="outline-danger" onClick={leave}>Leave room</Button>}
+      {room?.status === 'ended' && <Link className="btn btn-primary" to={`/report/${roomId}/me`}>My report</Link>}
+      {room?.status === 'ended' && room.isHost && <Link className="btn btn-outline-primary" to={`/report/${roomId}/overall`}>Overall report</Link>}
+    </div>
     {error && <Alert variant="warning" dismissible onClose={() => setError('')}>{error}</Alert>}
-    <video ref={video} autoPlay muted playsInline className="w-100 rounded bg-dark" style={{ maxWidth: call ? 180 : 480 }} />
-    <p className="text-muted">{call ? 'Your AI analysis input' : 'Camera preview'}</p>
-    {!call && room && room.status !== 'ended' && <Button className="mb-2" onClick={joinVideo}>Join video call</Button>}
-    {call && <LiveKitRoom serverUrl={call.url} token={call.token} connect video audio options={{ videoCaptureDefaults: capture('videoinput'), audioCaptureDefaults: capture('audioinput') }} data-lk-theme="default"
+    {room?.status !== 'ended' && <div className="panel mb-3">
+      {(prefs().aiEnabled ?? true) && <Form.Check type="switch" id="consent" checked={consent} onChange={e => changeConsent(e.target.checked)}
+        label="I consent to AI analysis in my browser. Only derived results are sent, never video." />}
+      <div className="small text-muted">{ready ? 'AI models ready' : 'Loading AI models…'}
+        {latest && consent && live && <> · Face: {latest.faceDetected ? 'detected' : 'not detected'} · Head: {latest.headPose?.direction ?? 'unknown'}
+          {' '}· Expression: {latest.expression ?? 'uncertain'} · Gestures: {latest.gestures?.join(', ') || 'none'}
+          {' '}· Last movement: {movement} · Checks/s: {latest.motionFps ?? '…'}</>}</div>
+    </div>}
+    <Row className="g-3">
+      <Col lg={8} xl={9}>
+        {monitoring && <div className="d-flex gap-2 mb-2">{[['video', 'Video'], ['monitor', 'Monitoring']].map(([key, text]) =>
+          <Button key={key} size="sm" variant={view === key ? 'primary' : 'outline-primary'} onClick={() => setView(key)}>{text}</Button>)}</div>}
+        {/* Both views stay mounted, so switching never interrupts the call. */}
+        <div className={monitoring && view === 'monitor' ? 'd-none' : ''}>
+          {/* During a call this element only feeds the AI, so it is hidden. */}
+          <video ref={video} autoPlay muted playsInline aria-hidden={Boolean(call)} className={call ? 'ai-input' : 'preview'} />
+          {call && <LiveKitRoom serverUrl={call.url} token={call.token} connect video audio options={{ adaptiveStream: true, dynacast: true, videoCaptureDefaults: capture('videoinput'), audioCaptureDefaults: capture('audioinput') }} data-lk-theme="default" className="call-area"
       onDisconnected={() => setCall(null)} onError={show} onMediaDeviceFailure={() => setError('Camera or microphone unavailable')}>
       <AiFeed video={video} />
-      <VideoConference />
+      <VideoGrid />
     </LiveKitRoom>}
-    {(prefs().aiEnabled ?? true) && <Form.Check type="switch" id="consent" checked={consent} onChange={e => changeConsent(e.target.checked)}
-      label="I consent to AI analysis in my browser. Only derived results are sent, never video." />}
-    <p className="text-muted">{ready ? 'AI models ready' : 'Loading AI models…'}</p>
-    {latest && consent && live && <p>Face: {latest.faceDetected ? 'detected' : 'not detected'} · Head: {latest.headPose?.direction ?? 'unknown'} · Expression: {latest.expression ?? 'uncertain'} · Gestures: {latest.gestures?.join(', ') || 'none'}
-      <br />Last movement: {movement} · Motion checks per second: {latest.motionFps ?? '…'}</p>}
-    {room?.isHost && room.status === 'waiting' && <Button onClick={() => change('start')}>Start session</Button>}
-    {room?.isHost && live && <Button variant="danger" onClick={() => change('end')}>End session</Button>}
-    {room && !room.isHost && room.status !== 'ended' && <Button variant="outline-danger" onClick={leave}>Leave room</Button>}
-    {room?.status === 'ended' && <Link to={`/report/${roomId}/me`}>My report</Link>}
-    {room?.status === 'ended' && room.isHost && <Link className="ms-3" to={`/report/${roomId}/overall`}>Overall report</Link>}
-    {room?.isHost && live && <Monitor roomId={roomId} />}
-    {room && room.status !== 'ended' && <Chat messages={messages} onSend={t => socket.current?.emit('chat:message', t)} />}
-    <h5 className="mt-3">Alerts</h5>
-    <ListGroup>{alerts.map(a => <ListGroup.Item key={a._id}>
-      {a.type.replaceAll('_', ' ')} · {new Date(a.timestamp).toLocaleTimeString()} {room?.isHost && `· ${a.name ?? 'Unknown'}`}
-    </ListGroup.Item>)}</ListGroup>
-  </>);
+        </div>
+        {monitoring && view === 'monitor' && <div className="panel"><Monitor roomId={roomId} /></div>}
+      </Col>
+      <Col lg={4} xl={3}>
+        {room && room.status !== 'ended' && <div className="panel mb-3"><Chat messages={messages} onSend={t => socket.current?.emit('chat:message', t)} /></div>}
+        <div className="panel"><h5>Alerts</h5>
+          {!alerts.length && <p className="text-muted mb-0">No alerts.</p>}
+          <ListGroup variant="flush" className="side-list">{alerts.map(a => <ListGroup.Item key={a._id} className="bg-transparent px-0">
+            <span className="text-capitalize">{a.type.replaceAll('_', ' ')}</span>
+            <div className="small text-muted">{new Date(a.timestamp).toLocaleTimeString()}{room?.isHost && ` · ${a.name ?? 'Unknown'}`}</div>
+          </ListGroup.Item>)}</ListGroup></div>
+      </Col>
+    </Row>
+  </div>);
 }
